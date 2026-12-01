@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,9 +39,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -152,6 +157,29 @@ private fun TimeSnapApp(
             .fillMaxSize()
             .background(DarkBackground)
     ) {
+        // Shared full-screen dusk cyber-city background image
+        Image(
+            painter = painterResource(id = R.drawable.img_login_bg),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+
+        // Dark gradient overlay for readability while preserving background depth
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF0B0F17).copy(alpha = 0.72f),
+                            Color(0xFF090D16).copy(alpha = 0.86f),
+                            Color(0xFF070A0F).copy(alpha = 0.94f)
+                        )
+                    )
+                )
+        )
+
         when {
             showSplash -> {
                 SplashScreen(
@@ -204,11 +232,11 @@ private fun TimeSnapApp(
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
-                    containerColor = DarkBackground,
+                    containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         NavigationBar(
-                            containerColor = DarkContainer,
+                            containerColor = DarkContainer.copy(alpha = 0.92f),
                             windowInsets = NavigationBarDefaults.windowInsets
                         ) {
                             tabs.forEach { tab ->
