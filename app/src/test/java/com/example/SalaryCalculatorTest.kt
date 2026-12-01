@@ -408,4 +408,93 @@ class SalaryCalculatorTest {
         assertEquals(611_000.0, res.tienThueTncn, 1.0)
         assertEquals(5_499_000.0, res.luongThucNhan, 1.0)
     }
+
+    // 11. Ca đêm ngày thường: 8 tiếng đầu tính x1.3 (congCaDem), 4 tiếng OT tính x1.8;
+    //     khi đổi tùy chọn về 1.0 thì không cộng phụ trội; CN ca đêm vẫn giữ x2.7 không cộng chồng x1.3
+    @Test
+    fun testNightShiftFirst8Hours13And4HoursOt18() {
+        val base = 26.0 * 8.0 * 25_000.0 // 5.200.000 => 200.000/ngày => 25.000/giờ
+        val cfg13 = bestarOfficialConfig(luongCoBan = base).copy(
+            tienChuyenCanGoc = 0.0,
+            pcHieuSuat = 0.0,
+            pcKhac1 = 0.0,
+            pcComOt = 0.0,
+            heSoCongCaDem = 1.3,
+            heSoOtDem = 1.8,
+            heSoOtChuNhatDem = 2.7
+        )
+
+        // Ca đêm thông (không trừ nghỉ): 19:30 -> 07:30 = 8h chuẩn (x1.3) + 4h OT (x1.8)
+        val weekdayNightEntry = TimeEntry(
+            userId = "user1",
+            date = "2026-09-16",
+            shiftId = "ca_dem",
+            shiftType = "NIGHT",
+            dayType = "NIGHT",
+            checkInTime = getTimeMs(day = 16, hour = 19, minute = 30),
+            checkOutTime = getTimeMs(day = 17, hour = 7, minute = 30),
+            customBreakDeduction = false
+        )
+
+        val res13 = SalaryCalculator.calculateMonthlySalary(
+            entries = listOf(weekdayNightEntry),
+            config = cfg13,
+            scheduledDaysSoFar = 1,
+            totalScheduledDaysInMonth = 26,
+            earliestDate = "2026-09-16",
+            selectedMonth = "2026-09",
+            todayStr = "2026-09-30",
+            isCurrentSelectedMonth = false,
+            holidayDatesInMonth = emptySet()
+        )
+        // Base 1.0x = 200.000; phụ trội 8h * 25k * 0.3 = 60.000 (tổng 8h đầu = 260.000 = 8*25k*1.3);
+        // 4h OT * 25k * 1.8 = 180.000 -> Tổng = 440.000
+        assertEquals(8.0, res13.congCaDemHours, 0.001)
+        assertEquals(60_000.0, res13.tienCongCaDem, 1.0)
+        assertEquals(4.0, res13.otNightHours, 0.001)
+        assertEquals(180_000.0, res13.tienOtDem, 1.0)
+        assertEquals(440_000.0, res13.luongThucNhan, 1.0)
+
+        // Tùy chọn giờ công ca đêm = 1.0x -> không cộng phụ trội 0.3x
+        val cfg10 = cfg13.copy(heSoCongCaDem = 1.0)
+        val res10 = SalaryCalculator.calculateMonthlySalary(
+            entries = listOf(weekdayNightEntry),
+            config = cfg10,
+            scheduledDaysSoFar = 1,
+            totalScheduledDaysInMonth = 26,
+            earliestDate = "2026-09-16",
+            selectedMonth = "2026-09",
+            todayStr = "2026-09-30",
+            isCurrentSelectedMonth = false,
+            holidayDatesInMonth = emptySet()
+        )
+        assertEquals(0.0, res10.tienCongCaDem, 1.0)
+        assertEquals(380_000.0, res10.luongThucNhan, 1.0)
+
+        // Chủ nhật ca đêm: vẫn dùng x2.7 toàn ca, không cộng thêm 0.3x
+        val sundayNightEntry = TimeEntry(
+            userId = "user1",
+            date = "2026-09-20",
+            shiftId = "ca_dem",
+            shiftType = "NIGHT",
+            dayType = "SUNDAY",
+            checkInTime = getTimeMs(day = 20, hour = 19, minute = 30),
+            checkOutTime = getTimeMs(day = 21, hour = 4, minute = 30),
+            customBreakDeduction = true
+        )
+        val resSunNight = SalaryCalculator.calculateMonthlySalary(
+            entries = listOf(sundayNightEntry),
+            config = cfg13,
+            scheduledDaysSoFar = 0,
+            totalScheduledDaysInMonth = 26,
+            earliestDate = "2026-09-20",
+            selectedMonth = "2026-09",
+            todayStr = "2026-09-30",
+            isCurrentSelectedMonth = false,
+            holidayDatesInMonth = emptySet()
+        )
+        assertEquals(0.0, resSunNight.congCaDemHours, 0.001)
+        assertEquals(0.0, resSunNight.tienCongCaDem, 1.0)
+        assertEquals(8.0 * 25_000.0 * 2.7, resSunNight.tienChuNhatDem, 1.0)
+    }
 }

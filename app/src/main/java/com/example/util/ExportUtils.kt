@@ -79,7 +79,9 @@ data class SalarySummary(
     val tienThueTncn: Double = 0.0,
     val tienPhatChuyenCan: Double = 0.0,
     val forgotPunchCount: Int = 0,
-    val totalLateEarlyMinutes: Int = 0
+    val totalLateEarlyMinutes: Int = 0,
+    val congCaDemHours: Double = 0.0,
+    val tienCongCaDem: Double = 0.0
 )
 
 object ExportUtils {
@@ -304,7 +306,9 @@ object ExportUtils {
             tienThueTncn = vmSummary.tienThueTncn,
             tienPhatChuyenCan = vmSummary.tienPhatChuyenCan,
             forgotPunchCount = vmSummary.forgotPunchCount,
-            totalLateEarlyMinutes = vmSummary.totalLateEarlyMinutes
+            totalLateEarlyMinutes = vmSummary.totalLateEarlyMinutes,
+            congCaDemHours = vmSummary.congCaDemHours,
+            tienCongCaDem = vmSummary.tienCongCaDem
         )
     }
 
@@ -465,6 +469,10 @@ object ExportUtils {
         val finalCaDemCountPNG = summary.caDemCount + (if (selectedTab == 1) customOt15DaysCountNight.toInt() + (if (includeSundayInProjection) remainingSundaysNight else 0) else 0)
         val finalCaDemValPNG = summary.pcCaDemVal + (if (selectedTab == 1) customNightAllowance + (if (includeSundayInProjection) remainingSundaysNight * config.pcCaDem else 0.0) else 0.0)
 
+        val projCongCaDemHoursPNG = if (selectedTab == 1) customOt15DaysCountNight * 8.0 else 0.0
+        val totalCongCaDemHoursPNG = summary.congCaDemHours + projCongCaDemHoursPNG
+        val totalCongCaDemPayPNG = summary.tienCongCaDem + (if (selectedTab == 1) Math.round(projCongCaDemHoursPNG * hourlySalaryPNG * (config.heSoCongCaDem - 1.0)).toDouble() else 0.0)
+
         var totalRowCount = 0
         // Section 1
         totalRowCount += 5
@@ -474,6 +482,7 @@ object ExportUtils {
 
         // Section 2
         totalRowCount++ // LCB thực nhận
+        if (totalCongCaDemPayPNG != 0.0) totalRowCount++
         if (pcChuyenCanShowPNG > 0.0) totalRowCount++
         if (pcTrachNhiemShowPNG > 0.0) totalRowCount++
         if (pcKyThuatShowPNG > 0.0) totalRowCount++
@@ -613,6 +622,9 @@ object ExportUtils {
                               else "LCB thực nhận (${df.format(lcbActualWorkDaysPNG)} / ${summary.standardWorkDays})"
         val baseSalaryValue = if (selectedTab == 1) luongDuKienBaseSalary else summary.baseBasicSalary
         drawRow(baseSalaryLabel, "+${fmt.format(baseSalaryValue)}đ", paintGreen)
+        if (totalCongCaDemPayPNG != 0.0) {
+            drawRow("Phụ trội công ca đêm x${df.format(config.heSoCongCaDem)} (${df.format(totalCongCaDemHoursPNG)}h)", "+${fmt.format(totalCongCaDemPayPNG)}đ", paintGreen)
+        }
         
         if (pcChuyenCanShowPNG > 0.0) drawRow("Phụ cấp chuyên cần", "+${fmt.format(pcChuyenCanShowPNG)}đ", paintGreen)
         if (pcTrachNhiemShowPNG > 0.0) drawRow("Phụ cấp trách nhiệm", "+${fmt.format(pcTrachNhiemShowPNG)}đ", paintGreen)
@@ -1037,6 +1049,13 @@ object ExportUtils {
         val baseSalaryLabelText = if (selectedTab == 1) "LCB thực nhận (${df.format(lcbProjectedWorkDaysPDF)} / ${summary.standardWorkDays})" 
                               else "LCB thực nhận (${df.format(lcbActualWorkDaysPDF)} / ${summary.standardWorkDays})"
         drawPdfRow(baseSalaryLabelText, baseSalaryValue, 0.0)
+
+        val projCongCaDemHoursPDF = if (selectedTab == 1) customOt15DaysCountNight * 8.0 else 0.0
+        val totalCongCaDemHoursPDF = summary.congCaDemHours + projCongCaDemHoursPDF
+        val totalCongCaDemPayPDF = summary.tienCongCaDem + (if (selectedTab == 1) Math.round(projCongCaDemHoursPDF * (dailySalary / 8.0) * (config.heSoCongCaDem - 1.0)).toDouble() else 0.0)
+        if (totalCongCaDemPayPDF != 0.0) {
+            drawPdfRow("Phụ trội công ca đêm x${df.format(config.heSoCongCaDem)} (${df.format(totalCongCaDemHoursPDF)}h)", totalCongCaDemPayPDF, 0.0)
+        }
 
         // OT Lương
         val shiftDurationPDF = com.example.data.SalaryCalculator.parseShiftDuration(config.lichTrinh)

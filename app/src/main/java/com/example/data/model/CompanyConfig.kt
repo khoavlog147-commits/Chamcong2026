@@ -19,6 +19,7 @@ data class CompanyConfig(
     val heSoOtChuNhatDem: Double = 2.7,
     val heSoOtNgayLe: Double = 3.0,
     val heSoOtDem: Double = 1.8,
+    val heSoCongCaDem: Double = 1.3,
     val caDemStart: String = "22:00",
     val caDemEnd: String = "06:00",
     
@@ -85,6 +86,7 @@ data class CompanyConfig(
             heSoOtChuNhatDem = this.heSoOtChuNhatDem,
             heSoOtNgayLe = this.heSoOtNgayLe,
             heSoOtDem = this.heSoOtDem,
+            heSoCongCaDem = this.heSoCongCaDem,
             caDemStart = this.caDemStart,
             caDemEnd = this.caDemEnd,
             tienChuyenCanGoc = this.tienChuyenCanGoc,
@@ -154,6 +156,7 @@ data class CompanyConfig(
             heSoOtChuNhatDem = 2.7,
             heSoOtNgayLe = 3.0,
             heSoOtDem = 1.8,
+            heSoCongCaDem = 1.3,
             tienChuyenCanGoc = 500000.0,
             pcComCa = 30000.0,
             pcComOt = 15000.0

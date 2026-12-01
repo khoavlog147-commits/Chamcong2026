@@ -490,6 +490,8 @@ object SalaryCalculator {
         var sundayDayPay = 0.0
         var sundayNightPay = 0.0
         var sundayPay = 0.0
+        var totalCongCaDemHours = 0.0
+        var congCaDemPay = 0.0
         var nightShiftsCount = 0
 
         val breakHours = if (config.tinhKhauTruNghi) config.soGioNghiGiaiLao else 0.0
@@ -557,7 +559,12 @@ object SalaryCalculator {
                     if (!isHolidayDateVal) {
                         actualStandardWorkingDaysCount += e.workDay
                     }
-                    totalStandardHours += 8.0
+                    val activeStdHours = e.workDay * 8.0
+                    totalStandardHours += activeStdHours
+                    if (!isHolidayDateVal && e.dayType != "HOLIDAY" && isNight && activeStdHours > 0.0) {
+                        totalCongCaDemHours += activeStdHours
+                        congCaDemPay += activeStdHours * hourlySalary * (config.heSoCongCaDem - 1.0)
+                    }
                 }
                 continue
             }
@@ -591,6 +598,11 @@ object SalaryCalculator {
                 val actualHours = (workedHrs - eBreakHours).coerceAtLeast(0.0)
                 val finalStandardHours = actualHours.coerceAtMost(8.0)
                 totalStandardHours += finalStandardHours
+
+                if (!isHolidayDateVal && e.dayType != "HOLIDAY" && isNight && finalStandardHours > 0.0) {
+                    totalCongCaDemHours += finalStandardHours
+                    congCaDemPay += finalStandardHours * hourlySalary * (config.heSoCongCaDem - 1.0)
+                }
 
                 val finalOtHours = e.otHours
                 if (finalOtHours > 0.0) {
@@ -747,8 +759,9 @@ object SalaryCalculator {
         val roundedOtLePay = Math.round(otLePay).toDouble()
         val roundedOtNight = Math.round(otNightPay).toDouble()
         val roundedSundayPay = Math.round(sundayPay).toDouble()
+        val roundedCongCaDemPay = Math.round(congCaDemPay).toDouble()
 
-        val grossAdditions = baseBasicSalary + roundedOtDay + roundedOtLePay + roundedOtNight + roundedSundayPay + phuCapTong + chuyenCanValue
+        val grossAdditions = baseBasicSalary + roundedCongCaDemPay + roundedOtDay + roundedOtLePay + roundedOtNight + roundedSundayPay + phuCapTong + chuyenCanValue
         val tienThueTncn = if (config.isThuViec) Math.round(grossAdditions * 0.10).toDouble() else 0.0
         val totalDeductions = tieuBaoHiem + doanPhi + tienKhauTruNghi + tamUng + tienThueTncn
         val luongThucNhan = Math.round(grossAdditions - totalDeductions).coerceAtLeast(0L).toDouble()
@@ -808,7 +821,9 @@ object SalaryCalculator {
             tienThueTncn = tienThueTncn,
             tienPhatChuyenCan = chuyenCanPenalty,
             forgotPunchCount = forgotPunchCount,
-            totalLateEarlyMinutes = totalLateEarlyMinutes
+            totalLateEarlyMinutes = totalLateEarlyMinutes,
+            congCaDemHours = totalCongCaDemHours,
+            tienCongCaDem = roundedCongCaDemPay
         )
     }
 

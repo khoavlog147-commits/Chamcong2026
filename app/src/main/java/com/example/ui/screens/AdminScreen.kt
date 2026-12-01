@@ -3249,6 +3249,7 @@ fun EmployeeConfigEdit(
                             heSoOtChuNhatDem = currentCompany.heSoOtChuNhatDem,
                             heSoOtNgayLe = currentCompany.heSoOtNgayLe,
                             heSoOtDem = currentCompany.heSoOtDem,
+                            heSoCongCaDem = currentCompany.heSoCongCaDem,
                             luongCoBan = if (updatedRole.luongCoBan > 0.0) updatedRole.luongCoBan else currentCompany.luongCoBan,
                             pcKyThuat = if (updatedRole.pcKyThuat > 0.0) updatedRole.pcKyThuat else currentCompany.pcKyThuat,
                             pcTrachNhiem = if (updatedRole.pcTrachNhiem > 0.0) updatedRole.pcTrachNhiem else currentCompany.pcTrachNhiem,
@@ -3274,6 +3275,7 @@ fun EmployeeConfigEdit(
                             heSoOtChuNhatDem = currentCompany.heSoOtChuNhatDem,
                             heSoOtNgayLe = currentCompany.heSoOtNgayLe,
                             heSoOtDem = currentCompany.heSoOtDem,
+                            heSoCongCaDem = currentCompany.heSoCongCaDem,
                             luongCoBan = currentCompany.luongCoBan,
                             pcKyThuat = currentCompany.pcKyThuat,
                             pcTrachNhiem = currentCompany.pcTrachNhiem,
@@ -4358,11 +4360,13 @@ fun EmployeePayslipView(
 
     val totalOtDayHours = customOt15DaysCountDay * dailyOtHoursMax
     val totalOtNightHours = customOt15DaysCountNight * dailyOtHoursMax
+    val projectedCongCaDemHours = if (selectedTab == 1) customOt15DaysCountNight * 8.0 else 0.0
+    val projectedCongCaDemPay = Math.round(projectedCongCaDemHours * hourlySalary * (employee.heSoCongCaDem - 1.0)).toDouble()
     val customOt15PayDayVal = totalOtDayHours * hourlySalary * employee.heSoOtNgayThuong
     val customOt15PayNightVal = totalOtNightHours * hourlySalary * employee.heSoOtDem
-    val customOt15Pay = customOt15PayDayVal + customOt15PayNightVal
+    val customOt15Pay = customOt15PayDayVal + customOt15PayNightVal + projectedCongCaDemPay
 
-    val projectedGross = luongDuKienBaseSalary + (summary.tienOtNgay + customOt15PayDayVal) + (summary.tienOtDem + customOt15PayNightVal) + (summary.tienChuNhat + additionalSundaysPay) + summary.tienOtLe + fullProjectedAllowancesSum + summary.thuong
+    val projectedGross = luongDuKienBaseSalary + (summary.tienCongCaDem + projectedCongCaDemPay) + (summary.tienOtNgay + customOt15PayDayVal) + (summary.tienOtDem + customOt15PayNightVal) + (summary.tienChuNhat + additionalSundaysPay) + summary.tienOtLe + fullProjectedAllowancesSum + summary.thuong
     val projectedPit = if (employee.isThuViec) Math.round(projectedGross * 0.10).toDouble() else 0.0
     val projectedDeductions = summary.tienBh + summary.doanPhi + summary.tamUng + projectedPit
     val luongDuKienVal = (projectedGross - projectedDeductions).coerceAtLeast(0.0)
@@ -4984,7 +4988,12 @@ fun EmployeePayslipView(
                     LocalPayslipMoneyRow(label = "Phụ cấp khác", value = pcKhac1Show, isAddition = true)
                 }
 
-                // 3. Overtime Pay
+                // 3. Overtime Pay & Night Shift Standard Differential
+                val adminCongCaDemHours = summary.congCaDemHours + (if (selectedTab == 1) projectedCongCaDemHours else 0.0)
+                val adminCongCaDemPay = summary.tienCongCaDem + (if (selectedTab == 1) projectedCongCaDemPay else 0.0)
+                if (adminCongCaDemPay != 0.0) {
+                    LocalPayslipMoneyRow(label = "Phụ trội công ca đêm x${df.format(employee.heSoCongCaDem)} (${df.format(adminCongCaDemHours)}h)", value = adminCongCaDemPay, isAddition = true, isAccent = true)
+                }
                 if (summary.tienOtNgay > 0.0) {
                     LocalPayslipMoneyRow(label = "OT ngày ${df.format(employee.heSoOtNgayThuong)} (${df.format(summary.otDayHours)}h)", value = summary.tienOtNgay, isAddition = true, isAccent = true)
                 }
@@ -5006,10 +5015,10 @@ fun EmployeePayslipView(
 
                 // Custom OT 1.5 Pay
                 if (selectedTab == 1 && customOt15PayDayVal > 0.0) {
-                    LocalPayslipMoneyRow(label = "OT 1.5 ca ngày (Dự kiến) (${df.format(totalOtDayHours)}h)", value = customOt15PayDayVal, isAddition = true, isAccent = true)
+                    LocalPayslipMoneyRow(label = "OT ca ngày (Dự kiến) (${df.format(totalOtDayHours)}h)", value = customOt15PayDayVal, isAddition = true, isAccent = true)
                 }
                 if (selectedTab == 1 && customOt15PayNightVal > 0.0) {
-                    LocalPayslipMoneyRow(label = "OT 1.5 ca đêm (Dự kiến) (${df.format(totalOtNightHours)}h)", value = customOt15PayNightVal, isAddition = true, isAccent = true)
+                    LocalPayslipMoneyRow(label = "OT ca đêm (Dự kiến) (${df.format(totalOtNightHours)}h)", value = customOt15PayNightVal, isAddition = true, isAccent = true)
                 }
 
                 // Projected Sunday Pay

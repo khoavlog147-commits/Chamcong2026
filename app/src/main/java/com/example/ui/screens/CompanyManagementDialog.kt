@@ -102,6 +102,7 @@ fun CompanyManagementDialog(
     var hsOtChuNhatDem by remember(currentCompany.companyId) { mutableStateOf(currentCompany.heSoOtChuNhatDem.toString()) }
     var hsOtNgayLe by remember(currentCompany.companyId) { mutableStateOf(currentCompany.heSoOtNgayLe.toString()) }
     var hsOtDem by remember(currentCompany.companyId) { mutableStateOf(currentCompany.heSoOtDem.toString()) }
+    var hsCongCaDem by remember(currentCompany.companyId) { mutableStateOf(currentCompany.heSoCongCaDem.toString()) }
 
     // Allowances
     var pcXangXe by remember(currentCompany.companyId) { mutableStateOf(currentCompany.pcXangXe.toLong().toString()) }
@@ -433,21 +434,38 @@ fun CompanyManagementDialog(
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
-                                    OutlinedTextField(
-                                        value = hsOtChuNhatDem,
-                                        onValueChange = { hsOtChuNhatDem = it },
-                                        label = { Text("OT Chủ nhật Ca đêm (VD: 2.7)") },
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        colors = OutlinedTextFieldDefaults.colors(
-                                            focusedTextColor = White,
-                                            unfocusedTextColor = White,
-                                            focusedBorderColor = NeonBlue,
-                                            unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
-                                            focusedLabelColor = NeonBlue,
-                                            unfocusedLabelColor = LightGray
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(
+                                            value = hsOtChuNhatDem,
+                                            onValueChange = { hsOtChuNhatDem = it },
+                                            label = { Text("OT CN Ca đêm (2.7)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = White,
+                                                unfocusedTextColor = White,
+                                                focusedBorderColor = NeonBlue,
+                                                unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                                                focusedLabelColor = NeonBlue,
+                                                unfocusedLabelColor = LightGray
+                                            ),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = hsCongCaDem,
+                                            onValueChange = { hsCongCaDem = it },
+                                            label = { Text("Công ca đêm 8h (1.3)") },
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                            colors = OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = White,
+                                                unfocusedTextColor = White,
+                                                focusedBorderColor = NeonBlue,
+                                                unfocusedBorderColor = Color.White.copy(alpha = 0.15f),
+                                                focusedLabelColor = NeonBlue,
+                                                unfocusedLabelColor = LightGray
+                                            ),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -881,6 +899,7 @@ fun CompanyManagementDialog(
                                 heSoOtChuNhatDem = hsOtChuNhatDem.toDoubleOrNull() ?: localCompanyConfig.heSoOtChuNhatDem,
                                 heSoOtNgayLe = hsOtNgayLe.toDoubleOrNull() ?: localCompanyConfig.heSoOtNgayLe,
                                 heSoOtDem = hsOtDem.toDoubleOrNull() ?: localCompanyConfig.heSoOtDem,
+                                heSoCongCaDem = hsCongCaDem.toDoubleOrNull() ?: localCompanyConfig.heSoCongCaDem,
                                 soGioNghiGiaiLao = soGioNghiGiaiLao.toDoubleOrNull() ?: localCompanyConfig.soGioNghiGiaiLao,
                                 tinhKhauTruNghi = tinhKhauTruNghi,
                                 pcXangXe = pcXangXe.toDoubleOrNull() ?: 0.0,
@@ -932,6 +951,7 @@ fun CompanyManagementDialog(
                                 heSoOtChuNhatDem = hsOtChuNhatDem.toDoubleOrNull() ?: localCompanyConfig.heSoOtChuNhatDem,
                                 heSoOtNgayLe = hsOtNgayLe.toDoubleOrNull() ?: localCompanyConfig.heSoOtNgayLe,
                                 heSoOtDem = hsOtDem.toDoubleOrNull() ?: localCompanyConfig.heSoOtDem,
+                                heSoCongCaDem = hsCongCaDem.toDoubleOrNull() ?: localCompanyConfig.heSoCongCaDem,
                                 soGioNghiGiaiLao = soGioNghiGiaiLao.toDoubleOrNull() ?: localCompanyConfig.soGioNghiGiaiLao,
                                 tinhKhauTruNghi = tinhKhauTruNghi,
                                 pcXangXe = pcXangXe.toDoubleOrNull() ?: 0.0,

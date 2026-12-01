@@ -251,6 +251,7 @@ fun SettingsScreen(
     var heSoOtChuNhatDem by remember { mutableStateOf("") }
     var heSoOtNgayLe by remember { mutableStateOf("") }
     var heSoOtDem by remember { mutableStateOf("") }
+    var heSoCongCaDem by remember { mutableStateOf("") }
     var isThuViec by remember { mutableStateOf(false) }
 
     var tienChuyenCanGoc by remember { mutableStateOf("") }
@@ -300,6 +301,7 @@ fun SettingsScreen(
             heSoOtChuNhatDem = c.heSoOtChuNhatDem.toString()
             heSoOtNgayLe = c.heSoOtNgayLe.toString()
             heSoOtDem = c.heSoOtDem.toString()
+            heSoCongCaDem = c.heSoCongCaDem.toString()
             isThuViec = c.isThuViec
 
             tienChuyenCanGoc = c.tienChuyenCanGoc.toLong().toString()
@@ -341,12 +343,14 @@ fun SettingsScreen(
     val otCnDemCoeff = heSoOtChuNhatDem.toDoubleOrNull() ?: 2.7
     val otLeCoeff = heSoOtNgayLe.toDoubleOrNull() ?: 3.0
     val otDemCoeff = heSoOtDem.toDoubleOrNull() ?: 1.8
+    val congCaDemCoeff = heSoCongCaDem.toDoubleOrNull() ?: 1.3
 
     val otThuongPrice = hourlyPrice * otThuongCoeff
     val otCnPrice = hourlyPrice * otCnCoeff
     val otCnDemPrice = hourlyPrice * otCnDemCoeff
     val otLePrice = hourlyPrice * otLeCoeff
     val otDemPrice = hourlyPrice * otDemCoeff
+    val congCaDemPrice = hourlyPrice * congCaDemCoeff
 
     // Direct save trigger function
     val saveChanges = {
@@ -383,6 +387,7 @@ fun SettingsScreen(
                 heSoOtChuNhatDem = heSoOtChuNhatDem.toDoubleOrNull() ?: current.heSoOtChuNhatDem,
                 heSoOtNgayLe = heSoOtNgayLe.toDoubleOrNull() ?: current.heSoOtNgayLe,
                 heSoOtDem = heSoOtDem.toDoubleOrNull() ?: current.heSoOtDem,
+                heSoCongCaDem = heSoCongCaDem.toDoubleOrNull() ?: current.heSoCongCaDem,
                 tienChuyenCanGoc = sCc.toDoubleOrNull() ?: 0.0,
                 soNgayPhepNam = soNgayPhepNam.toIntOrNull() ?: 0,
                 phepNamConLai = phepNamConLai.toIntOrNull() ?: 0,
@@ -910,6 +915,7 @@ fun SettingsScreen(
                             luongCoBan = if (isThuViec) "5310000" else "5681700"
                             heSoOtNgayThuong = "1.5"
                             heSoOtDem = "1.8"
+                            heSoCongCaDem = "1.3"
                             heSoOtChuNhat = "2.0"
                             heSoOtChuNhatDem = "2.7"
                             heSoOtNgayLe = "3.0"
@@ -992,22 +998,80 @@ fun SettingsScreen(
                             keyboardType = KeyboardType.Decimal,
                             modifier = Modifier.weight(1f).testTag("ot_holiday_input")
                         )
-                        OutlinedButton(
-                            onClick = {
-                                heSoOtNgayThuong = "1.5"
-                                heSoOtDem = "1.8"
-                                heSoOtChuNhat = "2.0"
-                                heSoOtChuNhatDem = "2.7"
-                                heSoOtNgayLe = "3.0"
-                                saveChanges()
-                                Toast.makeText(context, "Đã đặt hệ số 1.5 / 1.8 / 2.0 / 2.7 / 3.0", Toast.LENGTH_SHORT).show()
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, NeonBlue.copy(alpha = 0.4f)),
-                            modifier = Modifier.weight(1f).height(52.dp).testTag("reset_ot_coeffs_button")
+                        ConfigInputField(
+                            label = "Giờ công ca đêm (8h đầu)",
+                            value = heSoCongCaDem,
+                            onValueChange = { heSoCongCaDem = it; saveChanges() },
+                            keyboardType = KeyboardType.Decimal,
+                            modifier = Modifier.weight(1f).testTag("night_std_coeff_input")
+                        )
+                    }
+
+                    // Quick Option Toggle for Night Shift 8h Standard Work
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF1A202E), RoundedCornerShape(10.dp))
+                            .border(1.dp, NightPurple.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Tùy chọn giờ công ca đêm (8 tiếng đầu):",
+                            color = White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text("Chuẩn 1.5 - 1.8 - 2.0 - 2.7", color = NeonBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            val isStandard10 = kotlin.math.abs(congCaDemCoeff - 1.0) < 0.01
+                            val isNight13 = kotlin.math.abs(congCaDemCoeff - 1.3) < 0.01
+                            Surface(
+                                onClick = {
+                                    heSoCongCaDem = "1.0"
+                                    saveChanges()
+                                },
+                                color = if (isStandard10) NeonBlue.copy(alpha = 0.22f) else DarkContainer.copy(alpha = 0.6f),
+                                border = BorderStroke(1.dp, if (isStandard10) NeonBlue else Color.White.copy(alpha = 0.12f)),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).testTag("night_std_10_option")
+                            ) {
+                                Text(
+                                    text = "1.0x (Như ca ngày)",
+                                    color = if (isStandard10) NeonBlue else LightGray,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 9.dp)
+                                )
+                            }
+                            Surface(
+                                onClick = {
+                                    heSoCongCaDem = "1.3"
+                                    saveChanges()
+                                },
+                                color = if (isNight13) NightPurple.copy(alpha = 0.25f) else DarkContainer.copy(alpha = 0.6f),
+                                border = BorderStroke(1.dp, if (isNight13) NightPurple else Color.White.copy(alpha = 0.12f)),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.weight(1f).testTag("night_std_13_option")
+                            ) {
+                                Text(
+                                    text = "1.3x (8h đầu ca đêm)",
+                                    color = if (isNight13) White else LightGray,
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 9.dp)
+                                )
+                            }
                         }
+                        Text(
+                            text = "Ca đêm ngày thường: 8h đầu tính x${heSoCongCaDem.ifBlank { "1.3" }}, giờ tăng ca sau 8h tính x${heSoOtDem.ifBlank { "1.8" }}.",
+                            color = LightGray,
+                            fontSize = 11.sp
+                        )
                     }
 
                     // Simulated live estimate
@@ -1019,6 +1083,12 @@ fun SettingsScreen(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        Text(
+                            text = "• Giờ công Ca đêm - 8h đầu (${heSoCongCaDem}x): ${dec.format(congCaDemPrice)} đ/giờ",
+                            color = AccentGreen,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             text = "• OT Ngày thường - Ca ngày (${heSoOtNgayThuong}x): ${dec.format(otThuongPrice)} đ/giờ",
                             color = LightGray,

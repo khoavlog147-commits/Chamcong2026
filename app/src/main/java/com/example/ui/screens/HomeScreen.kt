@@ -109,13 +109,15 @@ import java.util.*
 private fun getCoeff(config: com.example.data.model.UserConfig?): Double {
     val cal = Calendar.getInstance()
     val hour = cal.get(Calendar.HOUR_OF_DAY)
-    val isNight = hour >= 18 || hour < 6
+    val min = cal.get(Calendar.MINUTE)
+    val isNight = hour >= 18 || hour < 8
+    val isNightOtWindow = hour in 4..7 && (hour > 4 || min >= 30)
     val todayYmd = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     return when {
         com.example.data.SalaryCalculator.isHoliday(todayYmd) -> config?.heSoOtNgayLe ?: 3.0
         cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY ->
             if (isNight) (config?.heSoOtChuNhatDem ?: 2.7) else (config?.heSoOtChuNhat ?: 2.0)
-        isNight -> config?.heSoOtDem ?: 1.8
+        isNight -> if (isNightOtWindow) (config?.heSoOtDem ?: 1.8) else (config?.heSoCongCaDem ?: 1.3)
         else -> 1.0
     }
 }
@@ -124,13 +126,15 @@ private fun getCoeffLabel(config: com.example.data.model.UserConfig?): String {
     val df = DecimalFormat("#.##")
     val cal = Calendar.getInstance()
     val hour = cal.get(Calendar.HOUR_OF_DAY)
-    val isNight = hour >= 18 || hour < 6
+    val min = cal.get(Calendar.MINUTE)
+    val isNight = hour >= 18 || hour < 8
+    val isNightOtWindow = hour in 4..7 && (hour > 4 || min >= 30)
     val todayYmd = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     return when {
         com.example.data.SalaryCalculator.isHoliday(todayYmd) -> " (Ngày lễ x${df.format(config?.heSoOtNgayLe ?: 3.0)})"
         cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY ->
             if (isNight) " (CN đêm x${df.format(config?.heSoOtChuNhatDem ?: 2.7)})" else " (Chủ nhật x${df.format(config?.heSoOtChuNhat ?: 2.0)})"
-        isNight -> " (OT đêm x${df.format(config?.heSoOtDem ?: 1.8)})"
+        isNight -> if (isNightOtWindow) " (OT đêm x${df.format(config?.heSoOtDem ?: 1.8)})" else " (Ca đêm x${df.format(config?.heSoCongCaDem ?: 1.3)})"
         else -> ""
     }
 }
@@ -2499,14 +2503,34 @@ private fun getDayEarningsBreakdown(entry: TimeEntry, config: com.example.data.m
     } else "--"
 
     if (processed.checkOutTime == null) {
-        val amount = if (isSunday) 8.0 * hourlySalary * sundayCoeff else dailySalary
+        val stdCoeff = if (isNightShift) config.heSoCongCaDem else 1.0
+        val amount = when {
+            isSunday -> 8.0 * hourlySalary * sundayCoeff
+            isHoliday -> 8.0 * hourlySalary * config.heSoOtNgayLe
+            else -> 8.0 * hourlySalary * stdCoeff
+        }
         items.add(
             ShiftEarningsBreakdownItem(
-                name = if (isSunday) "Lương ca Chủ Nhật (Đang trong ca)" else "Lương ngày công tiêu chuẩn",
-                formula = if (isSunday) "8.0 giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g × ${dfCoeff.format(sundayCoeff)}" else "1 ngày công dự kiến",
+                name = when {
+                    isSunday -> "Lương ca Chủ Nhật (Đang trong ca)"
+                    isHoliday -> "Lương ca Ngày Lễ (Đang trong ca)"
+                    isNightShift && stdCoeff != 1.0 -> "Lương giờ công ca đêm (x${dfCoeff.format(stdCoeff)})"
+                    else -> "Lương ngày công tiêu chuẩn"
+                },
+                formula = when {
+                    isSunday -> "8.0 giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g × ${dfCoeff.format(sundayCoeff)}"
+                    isHoliday -> "8.0 giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g × ${dfCoeff.format(config.heSoOtNgayLe)}"
+                    isNightShift && stdCoeff != 1.0 -> "8.0 giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g × ${dfCoeff.format(stdCoeff)}"
+                    else -> "1 ngày công dự kiến"
+                },
                 amount = amount,
                 icon = Icons.Default.AccessTime,
-                iconTint = if (isSunday) AccentOrange else PrimaryBlue
+                iconTint = when {
+                    isSunday -> AccentOrange
+                    isHoliday -> DangerRed
+                    isNightShift && stdCoeff != 1.0 -> NightPurple
+                    else -> PrimaryBlue
+                }
             )
         )
         return ShiftEarningsBreakdown(
@@ -2561,14 +2585,21 @@ private fun getDayEarningsBreakdown(entry: TimeEntry, config: com.example.data.m
             )
         )
     } else {
-        val stdAmount = finalStandardHours * hourlySalary
+        val stdCoeff = if (isNightShift) config.heSoCongCaDem else 1.0
+        val stdAmount = finalStandardHours * hourlySalary * stdCoeff
         items.add(
             ShiftEarningsBreakdownItem(
-                name = "Tiền lương giờ chuẩn (${DecimalFormat("#.#").format(processed.workDay)} công)",
-                formula = "${DecimalFormat("#.##").format(finalStandardHours)} giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g",
+                name = if (isNightShift && stdCoeff != 1.0)
+                    "Tiền lương giờ chuẩn ca đêm (${DecimalFormat("#.#").format(processed.workDay)} công, x${dfCoeff.format(stdCoeff)})"
+                else
+                    "Tiền lương giờ chuẩn (${DecimalFormat("#.#").format(processed.workDay)} công)",
+                formula = if (isNightShift && stdCoeff != 1.0)
+                    "${DecimalFormat("#.##").format(finalStandardHours)} giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g × ${dfCoeff.format(stdCoeff)}"
+                else
+                    "${DecimalFormat("#.##").format(finalStandardHours)} giờ × ${DecimalFormat("#,###").format(hourlySalary)} đ/g",
                 amount = stdAmount,
                 icon = Icons.Default.AccessTime,
-                iconTint = PrimaryBlue
+                iconTint = if (isNightShift && stdCoeff != 1.0) NightPurple else PrimaryBlue
             )
         )
         if (finalOtHours > 0.0) {

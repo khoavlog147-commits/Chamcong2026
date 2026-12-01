@@ -1995,5 +1995,7 @@ data class SalarySummary(
     val tienThueTncn: Double = 0.0,
     val tienPhatChuyenCan: Double = 0.0,
     val forgotPunchCount: Int = 0,
-    val totalLateEarlyMinutes: Int = 0
+    val totalLateEarlyMinutes: Int = 0,
+    val congCaDemHours: Double = 0.0,
+    val tienCongCaDem: Double = 0.0
 )

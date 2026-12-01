@@ -325,6 +325,7 @@ object AiActionEngine {
                         "hesootchunhatdem" -> cur.copy(heSoOtChuNhatDem = cVal.toDoubleOrNull() ?: cur.heSoOtChuNhatDem)
                         "hesootngayle" -> cur.copy(heSoOtNgayLe = cVal.toDoubleOrNull() ?: cur.heSoOtNgayLe)
                         "hesootdem" -> cur.copy(heSoOtDem = cVal.toDoubleOrNull() ?: cur.heSoOtDem)
+                        "hesocongcadem", "hesocadem" -> cur.copy(heSoCongCaDem = cVal.toDoubleOrNull() ?: cur.heSoCongCaDem)
                         "cademstart" -> cur.copy(caDemStart = cVal)
                         "cademend" -> cur.copy(caDemEnd = cVal)
                         "lichtrinh" -> cur.copy(lichTrinh = cVal)

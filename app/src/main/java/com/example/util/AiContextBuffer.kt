@@ -81,7 +81,7 @@ object AiContextBuffer {
             } ?: s.phuCap
 
             val estimatedFullMonthNet = if (config != null) {
-                lcbFull + totalPhuCapCoDinh + (s.standardWorkDays * config.pcComCa) - s.tienBh - s.doanPhi + s.tienOtNgay + s.tienOtDem + s.tienChuNhat + s.tienOtLe + s.thuong - s.tienKhauTruNghi
+                lcbFull + totalPhuCapCoDinh + (s.standardWorkDays * config.pcComCa) - s.tienBh - s.doanPhi + s.tienCongCaDem + s.tienOtNgay + s.tienOtDem + s.tienChuNhat + s.tienOtLe + s.thuong - s.tienKhauTruNghi
             } else {
                 s.luongThucNhan
             }
@@ -104,6 +104,7 @@ object AiContextBuffer {
                * Dự tính tiền cơm ca tròn tháng: ${fmt.format(s.standardWorkDays * (config?.pcComCa ?: 0.0))}đ
 
             3. CHI TIẾT CÁC KHOẢN CÔNG & TĂNG CA VÀO CA THÁNG NÀY:
+               * Công ca đêm (8h đầu): ${s.congCaDemHours} giờ (x${config?.heSoCongCaDem ?: 1.3}) => Phụ trội ca đêm: ${fmt.format(s.tienCongCaDem)}đ
                * OT Ngày thường: ${s.otDayHours} giờ  => Thành tiền OT ngày: ${fmt.format(s.tienOtNgay)}đ
                * OT Ca đêm: ${s.otNightHours} giờ       => Thành tiền OT đêm: ${fmt.format(s.tienOtDem)}đ
                * Tăng ca Chủ nhật: ${s.chuNhatHours} giờ (Ngày: ${s.chuNhatDayHours}g, Đêm: ${s.chuNhatNightHours}g) => Tiền CN: ${fmt.format(s.tienChuNhat)}đ (CN Ngày: ${fmt.format(s.tienChuNhatNgay)}đ, CN Đêm: ${fmt.format(s.tienChuNhatDem)}đ)
@@ -132,7 +133,7 @@ object AiContextBuffer {
             * Công ty: ${c.companyName} | Lịch trình/Ca: ${c.lichTrinh} | Ngày vào làm: ${c.ngayVaoLam.ifBlank { "Chưa cập nhật" }}
             * Lương cơ bản HĐ: ${fmt.format(c.luongCoBan)}đ | Lương đóng BHXH: ${fmt.format(c.luongDongBaoHiem)}đ (${c.tiLeDongBaoHiem}%)
             * Đoàn phí công đoàn: ${fmt.format(c.doanPhiCongDoan)}đ | Ngày chốt lương: Ngày ${c.ngayChotLuong} hàng tháng
-            * Hệ số Tăng ca: Ngày thường x${c.heSoOtNgayThuong} | OT đêm x${c.heSoOtDem} | CN ngày x${c.heSoOtChuNhat} | CN đêm x${c.heSoOtChuNhatDem} | Ngày lễ x${c.heSoOtNgayLe} (Ca đêm: ${c.caDemStart} - ${c.caDemEnd})
+            * Hệ số Tăng ca: Công ca đêm 8h đầu x${c.heSoCongCaDem} | Ngày thường x${c.heSoOtNgayThuong} | OT đêm x${c.heSoOtDem} | CN ngày x${c.heSoOtChuNhat} | CN đêm x${c.heSoOtChuNhatDem} | Ngày lễ x${c.heSoOtNgayLe} (Ca đêm: ${c.caDemStart} - ${c.caDemEnd})
             * Giờ nghỉ giải lao: ${c.soGioNghiGiaiLao}g (${if (c.tinhKhauTruNghi) "Có trừ vào tổng giờ công" else "Không trừ vào tổng giờ công"})
             * Quỹ phép năm: ${c.soNgayPhepNam} ngày (Còn lại: ${c.phepNamConLai} ngày) | Chuyên cần gốc: ${fmt.format(c.tienChuyenCanGoc)}đ
             * Chi tiết 12 khoản phụ cấp & hỗ trợ:

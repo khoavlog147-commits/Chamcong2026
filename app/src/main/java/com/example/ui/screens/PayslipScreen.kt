@@ -663,12 +663,14 @@ fun PayslipScreen(
                 val baseSalaryAdjustment = if (isCurrentOrFutureMonth) (luongDuKienBaseSalary - s.baseBasicSalary) else 0.0
                 val totalOtDayHours = customOt15DaysCountDay * dailyOtHoursMax
                 val totalOtNightHours = customOt15DaysCountNight * dailyOtHoursMax
+                val projectedCongCaDemHours = if (selectedTab == 1) customOt15DaysCountNight * 8.0 else 0.0
+                val projectedCongCaDemPay = Math.round(projectedCongCaDemHours * hourlySalary * (c.heSoCongCaDem - 1.0)).toDouble()
                 val customOt15PayDayVal = totalOtDayHours * hourlySalary * c.heSoOtNgayThuong
                 val customOt15PayNightVal = totalOtNightHours * hourlySalary * c.heSoOtDem
-                val customOt15Pay = customOt15PayDayVal + customOt15PayNightVal
+                val customOt15Pay = customOt15PayDayVal + customOt15PayNightVal + projectedCongCaDemPay
                 
-                // Projected calculation: cleanly sums base salary + allowances + all OT - deductions
-                val projectedGross = luongDuKienBaseSalary + (s.tienOtNgay + customOt15PayDayVal) + (s.tienOtDem + customOt15PayNightVal) + (s.tienChuNhat + additionalSundaysPay) + s.tienOtLe + fullProjectedAllowancesSum
+                // Projected calculation: cleanly sums base salary + allowances + all OT + night shift standard differential - deductions
+                val projectedGross = luongDuKienBaseSalary + (s.tienCongCaDem + projectedCongCaDemPay) + (s.tienOtNgay + customOt15PayDayVal) + (s.tienOtDem + customOt15PayNightVal) + (s.tienChuNhat + additionalSundaysPay) + s.tienOtLe + fullProjectedAllowancesSum
                 val projectedPit = if (c.isThuViec) Math.round(projectedGross * 0.10).toDouble() else 0.0
                 val projectedDeductions = s.tienBh + s.doanPhi + s.tamUng + projectedPit
                 val luongDuKienVal = (projectedGross - projectedDeductions).coerceAtLeast(0.0)
@@ -1201,9 +1203,10 @@ fun PayslipScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text("🌙 OT 1.5 ca đêm:", color = White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                        Text("🌙 Ca đêm (OT):", color = White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("(x${df.format(c.heSoOtDem)})", color = NeonBlue, fontSize = 11.sp)
+                                        val nightLabelCoeff = if (c.heSoCongCaDem != 1.0) "(8h x${df.format(c.heSoCongCaDem)}, OT x${df.format(c.heSoOtDem)})" else "(x${df.format(c.heSoOtDem)})"
+                                        Text(nightLabelCoeff, color = NeonBlue, fontSize = 11.sp)
                                     }
 
                                     var otNightInputText by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(customOt15DaysCountNight.toInt().toString())) }
@@ -1288,6 +1291,18 @@ fun PayslipScreen(
                             PayslipMoneyRow(label = "LCB thực nhận (${df.format(lcbProjectedWorkDays)} / ${standardTargetDays.toInt()})", value = luongDuKienBaseSalary, isAddition = true)
                         } else {
                             PayslipMoneyRow(label = "LCB thực nhận (${df.format(lcbActualWorkDays)} / ${s.standardWorkDays})", value = s.baseBasicSalary, isAddition = true)
+                        }
+
+                        // 1b. Phụ trội công ca đêm (8h đầu x heSoCongCaDem)
+                        val totalCongCaDemHours = s.congCaDemHours + (if (selectedTab == 1) projectedCongCaDemHours else 0.0)
+                        val totalCongCaDemPay = s.tienCongCaDem + (if (selectedTab == 1) projectedCongCaDemPay else 0.0)
+                        if (totalCongCaDemPay != 0.0) {
+                            PayslipMoneyRow(
+                                label = "Phụ trội công ca đêm x${df.format(c.heSoCongCaDem)} (${df.format(totalCongCaDemHours)}h)",
+                                value = totalCongCaDemPay,
+                                isAddition = true,
+                                isAccent = true
+                            )
                         }
                         
                         // 2. Chuyên cần
@@ -1787,7 +1802,9 @@ fun com.example.viewmodel.SalarySummary.toExportSummary(): com.example.util.Sala
         tienThueTncn = this.tienThueTncn,
         tienPhatChuyenCan = this.tienPhatChuyenCan,
         forgotPunchCount = this.forgotPunchCount,
-        totalLateEarlyMinutes = this.totalLateEarlyMinutes
+        totalLateEarlyMinutes = this.totalLateEarlyMinutes,
+        congCaDemHours = this.congCaDemHours,
+        tienCongCaDem = this.tienCongCaDem
     )
 }
 

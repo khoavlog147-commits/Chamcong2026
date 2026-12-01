@@ -17,6 +17,7 @@ data class UserConfig(
     val heSoOtChuNhat: Double = 2.0,
     val heSoOtChuNhatDem: Double = 2.7,
     val heSoOtNgayLe: Double = 3.0,
+    val heSoCongCaDem: Double = 1.3, // First 8 standard hours of weekday Night shift
     
     val tienChuyenCanGoc: Double = 0.0, // Chuyên cần gốc
     val soNgayPhepNam: Int = 0, // Annual leave quota
